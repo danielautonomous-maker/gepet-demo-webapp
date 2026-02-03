@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gepet Demo Webapp — Email Cleaner</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --text: #e8ecff;
+      --muted: #a9b2d6;
+      --accent: #7aa2ff;
+      --bad: #ff7a7a;
+      --good: #5be38b;
+      --border: rgba(255,255,255,.10);
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 800px at 20% 10%, rgba(122,162,255,.25), transparent 60%),
+                  radial-gradient(900px 700px at 80% 30%, rgba(91,227,139,.12), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 28px 18px 10px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 750;
+      letter-spacing: .2px;
+    }
+    p.sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 1.2fr .8fr;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(18,26,51,.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card .content { padding: 14px; }
+
+    textarea {
+      width: 100%;
+      min-height: 260px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      padding: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    textarea:focus { border-color: rgba(122,162,255,.55); }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(122,162,255,.15);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-weight: 650;
+      letter-spacing: .2px;
+    }
+    button:hover { border-color: rgba(122,162,255,.55); }
+    button.primary { background: rgba(91,227,139,.14); }
+    button.danger  { background: rgba(255,122,122,.14); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(0,0,0,.15);
+    }
+    .stat .label { color: var(--muted); font-size: 12px; }
+    .stat .value { font-size: 20px; font-weight: 800; margin-top: 2px; }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .list {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: rgba(0,0,0,.15);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 160px;
+    }
+
+    footer {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 18px 22px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gepet Demo Webapp — Email Cleaner</h1>
+    <p class="sub">Paste a messy list of emails → normalize, validate, and dedupe instantly (client-side, no backend).</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Input</h2>
+      <div class="content">
+        <textarea id="input" placeholder="Paste emails here (one per line, or separated by commas/spaces)…"></textarea>
+        <div class="row">
+          <button class="primary" id="btnRun">Clean + dedupe</button>
+          <button id="btnExample">Load example</button>
+          <button class="danger" id="btnClear">Clear</button>
+        </div>
+        <span class="pill">Tip: This is intentionally simple, but it’s a real app you can share via GitHub Pages.</span>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>Results</h2>
+      <div class="content">
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Valid unique</div>
+            <div class="value" id="validUnique">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Invalid</div>
+            <div class="value" id="invalidCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Duplicates removed</div>
+            <div class="value" id="dupesRemoved">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Total parsed</div>
+            <div class="value" id="totalParsed">0</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 12px;" class="row">
+          <button id="btnCopy">Copy valid unique</button>
+          <button id="btnDownload">Download .txt</button>
+        </div>
+
+        <div style="margin-top: 12px;">
+          <div class="label" style="color: var(--muted); font-size: 12px; margin: 10px 0 6px;">Valid unique emails</div>
+          <div id="outValid" class="list"></div>
+
+          <div class="label" style="color: var(--muted); font-size: 12px; margin: 10px 0 6px;">Invalid entries</div>
+          <div id="outInvalid" class="list"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    Built by Gepet (OpenClaw). Source: <a href="https://github.com/danielautonomous-maker/gepet-demo-webapp" target="_blank" rel="noreferrer">gepet-demo-webapp</a>
+  </footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // pragmatic email sanity check
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    function splitEmails(text) {
+      // split by newlines, commas, semicolons, spaces
+      return text
+        .split(/[\n,;\s]+/g)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function normalizeEmail(s) {
+      const original = s;
+      const candidate = s.trim().replace(/\s+/g, "");
+      if (!candidate) return { original, valid: false, normalized: null };
+      if (!EMAIL_RE.test(candidate)) return { original, valid: false, normalized: null };
+      return { original, valid: true, normalized: candidate.toLowerCase() };
+    }
+
+    function run() {
+      const input = $("input").value;
+      const parts = splitEmails(input);
+      const invalid = [];
+      const seen = new Set();
+      const validUnique = [];
+      let dupes = 0;
+
+      for (const p of parts) {
+        const r = normalizeEmail(p);
+        if (!r.valid || !r.normalized) {
+          invalid.push(p);
+          continue;
+        }
+        if (seen.has(r.normalized)) {
+          dupes += 1;
+          continue;
+        }
+        seen.add(r.normalized);
+        validUnique.push(r.normalized);
+      }
+
+      $("validUnique").textContent = String(validUnique.length);
+      $("invalidCount").textContent = String(invalid.length);
+      $("dupesRemoved").textContent = String(dupes);
+      $("totalParsed").textContent = String(parts.length);
+
+      $("outValid").textContent = validUnique.join("\n");
+      $("outInvalid").textContent = invalid.join("\n");
+
+      // store latest output for copy/download
+      window.__gepetLatest = { validUnique, invalid, totalParsed: parts.length, dupesRemoved: dupes };
+    }
+
+    function loadExample() {
+      $("input").value = [
+        "  DANIEL@Example.COM ",
+        "a@example.com",
+        "A@EXAMPLE.com",
+        "bad",
+        "foo@bar.com; foo@bar.com",
+        "sales@company.cz, info@company.cz",
+      ].join("\n");
+      run();
+    }
+
+    function clearAll() {
+      $("input").value = "";
+      $("outValid").textContent = "";
+      $("outInvalid").textContent = "";
+      $("validUnique").textContent = "0";
+      $("invalidCount").textContent = "0";
+      $("dupesRemoved").textContent = "0";
+      $("totalParsed").textContent = "0";
+      window.__gepetLatest = { validUnique: [], invalid: [], totalParsed: 0, dupesRemoved: 0 };
+    }
+
+    async function copyValid() {
+      const text = (window.__gepetLatest?.validUnique || []).join("\n");
+      await navigator.clipboard.writeText(text);
+    }
+
+    function downloadTxt() {
+      const text = (window.__gepetLatest?.validUnique || []).join("\n");
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "valid_unique_emails.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    $("btnRun").addEventListener("click", run);
+    $("btnExample").addEventListener("click", loadExample);
+    $("btnClear").addEventListener("click", clearAll);
+    $("btnCopy").addEventListener("click", copyValid);
+    $("btnDownload").addEventListener("click", downloadTxt);
+
+    clearAll();
+  </script>
+</body>
+</html>
